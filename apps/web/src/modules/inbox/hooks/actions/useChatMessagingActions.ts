@@ -153,21 +153,6 @@ export const useChatMessagingActions = ({
   const handleSendMessage = async (text: string, attachments?: MessageAttachment[], assetIds?: string[]): Promise<boolean> => {
     if (!currentConv) return false;
 
-    // Mọi vai trò, kể cả Owner, phải được gán vào hội thoại trước khi trả lời.
-    if (staffId) {
-      const assigned = currentConv.assignedStaff;
-      const isAssigned =
-        assigned?.id === staffId ||
-        assigned?.memberId === staffId ||
-        (assigned as any)?.userId === staffId ||
-        (assigned?.name && staffName && assigned.name.trim().toLowerCase() === staffName.trim().toLowerCase());
-
-      if (!isAssigned) {
-        notify.error('Bạn chỉ có thể phản hồi các cuộc hội thoại được phân công cho mình (403 Forbidden).', 'Không có quyền');
-        return false;
-      }
-    }
-
     const tempId = `temp-${Date.now()}`;
     const nowIso = new Date().toISOString();
     // staffName = tên người dùng hiện tại (người đang gõ), lấy từ JWT/session.

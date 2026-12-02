@@ -1,18 +1,32 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ForbiddenException } from '@nestjs/common';
 import { ChannelManagerService } from '../../src/modules/channel-connection/application/channels/channel-manager.service.js';
 
 const STAFF_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const OWNER_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const OUTSIDER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const CONVERSATION_ID = '11111111-2222-4333-8444-555555555555';
 
 describe('ChannelManagerService.verifyStaffCanReply conversation ID', () => {
-  const makeService = (assignedUserId = STAFF_ID) => {
+  const makeService = (options?: {
+    ownerId?: string;
+    members?: Array<{ id: string; userId: string; user: { id: string; fullName: string; email: string } }>;
+  }) => {
+    const ownerId = options?.ownerId ?? OWNER_ID;
+    const members = options?.members ?? [
+      {
+        id: 'member-1',
+        userId: STAFF_ID,
+        user: { id: STAFF_ID, fullName: 'Nguyễn An', email: 'an@example.test' },
+      },
+    ];
     const findFirst = vi.fn().mockResolvedValue({
       id: CONVERSATION_ID,
       channelAccountId: 'channel-account-1',
-      assignedMember: {
-        userId: assignedUserId,
-        user: { id: assignedUserId, fullName: 'Nguyễn An', email: 'an@example.test' },
+      workspace: {
+        id: 'workspace-1',
+        ownerId,
+        owner: { id: ownerId, fullName: 'Chủ Workspace', email: 'owner@example.test' },
+        members,
       },
       customer: { channelIdentities: { facebook: 'customer-1' } },
       channelAccount: { channel: 'FACEBOOK', externalAccountId: 'page-1' },
@@ -25,19 +39,19 @@ describe('ChannelManagerService.verifyStaffCanReply conversation ID', () => {
     return { service, findFirst };
   };
 
-  it('rejects a synthetic conversation ID before checking an existing assignment', async () => {
+  it('rejects a synthetic conversation ID before querying the database', async () => {
     const { service, findFirst } = makeService();
 
     await expect(service.verifyStaffCanReply({
       conversationId: 'FACEBOOK_page-1_customer-1',
       recipientId: 'customer-1',
       workspaceId: 'workspace-1',
-    }, STAFF_ID)).rejects.toThrow('Phải có hội thoại hợp lệ và được phân công trước khi trả lời.');
+    }, STAFF_ID)).rejects.toThrow('Phải có hội thoại hợp lệ trước khi trả lời.');
 
     expect(findFirst).not.toHaveBeenCalled();
   });
 
-  it('accepts a UUID conversation assigned to the sending staff member', async () => {
+  it('accepts any active workspace member replying to a UUID conversation even if not assigned', async () => {
     const { service, findFirst } = makeService();
 
     await expect(service.verifyStaffCanReply({
@@ -55,15 +69,37 @@ describe('ChannelManagerService.verifyStaffCanReply conversation ID', () => {
     }));
   });
 
+  it('accepts the workspace owner replying to any conversation in their workspace', async () => {
+    const { service } = makeService({ members: [] });
+
+    await expect(service.verifyStaffCanReply({
+      conversationId: CONVERSATION_ID,
+      recipientId: 'customer-1',
+      workspaceId: 'workspace-1',
+    }, OWNER_ID)).resolves.toEqual({
+      channelAccountId: 'channel-account-1',
+      recipientId: 'customer-1',
+      staffName: 'Chủ Workspace',
+    });
+  });
+
   it('accepts Zalo Personal when recipientId is customer UUID and resolves to customer Zalo UID', async () => {
     const CUSTOMER_ID = '22222222-3333-4444-8555-666666666666';
     const findFirst = vi.fn().mockResolvedValue({
       id: CONVERSATION_ID,
       channelAccountId: 'channel-account-zca-1',
       customerId: CUSTOMER_ID,
-      assignedMember: {
-        userId: STAFF_ID,
-        user: { id: STAFF_ID, fullName: 'Dương Ngọc Hân', email: 'han@example.test' },
+      workspace: {
+        id: 'workspace-1',
+        ownerId: OWNER_ID,
+        owner: { id: OWNER_ID, fullName: 'Chủ Workspace', email: 'owner@example.test' },
+        members: [
+          {
+            id: 'member-1',
+            userId: STAFF_ID,
+            user: { id: STAFF_ID, fullName: 'Dương Ngọc Hân', email: 'han@example.test' },
+          },
+        ],
       },
       customer: {
         id: CUSTOMER_ID,
@@ -92,9 +128,17 @@ describe('ChannelManagerService.verifyStaffCanReply conversation ID', () => {
       id: CONVERSATION_ID,
       channelAccountId: 'channel-account-zca-1',
       customerId: CUSTOMER_ID,
-      assignedMember: {
-        userId: STAFF_ID,
-        user: { id: STAFF_ID, fullName: 'Dương Ngọc Hân', email: 'han@example.test' },
+      workspace: {
+        id: 'workspace-1',
+        ownerId: OWNER_ID,
+        owner: { id: OWNER_ID, fullName: 'Chủ Workspace', email: 'owner@example.test' },
+        members: [
+          {
+            id: 'member-1',
+            userId: STAFF_ID,
+            user: { id: STAFF_ID, fullName: 'Dương Ngọc Hân', email: 'han@example.test' },
+          },
+        ],
       },
       customer: {
         id: CUSTOMER_ID,
@@ -117,13 +161,13 @@ describe('ChannelManagerService.verifyStaffCanReply conversation ID', () => {
     });
   });
 
-  it('reports an assignment error separately when the UUID is valid but assigned to another staff member', async () => {
-    const { service } = makeService('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+  it('rejects a user who is neither the workspace owner nor an active workspace member', async () => {
+    const { service } = makeService({ members: [] });
 
     await expect(service.verifyStaffCanReply({
       conversationId: CONVERSATION_ID,
       recipientId: 'customer-1',
       workspaceId: 'workspace-1',
-    }, STAFF_ID)).rejects.toThrow('Bạn chỉ có thể trả lời hội thoại đã được phân công cho mình.');
+    }, OUTSIDER_ID)).rejects.toThrow('Bạn không thuộc workspace của hội thoại này.');
   });
 });

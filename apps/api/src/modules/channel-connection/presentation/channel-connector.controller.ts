@@ -279,7 +279,7 @@ export class ChannelConnectorController {
       throw new ForbiddenException('Không thể gửi tin nhắn ngoài workspace đã xác thực.');
     }
     const staffId = req?.user?.id;
-    // Lấy tên người gửi tin từ DB qua verifyStaffCanReply (assignedMember.user.fullName tại thời điểm gửi)
+    // Lấy tên người gửi tin từ DB qua verifyStaffCanReply (user đang gửi thuộc workspace)
     // Không dùng req.user.fullName vì AuthUser chỉ chứa {id, role}, không có fullName
     const assignment = await this.channelManager.verifyStaffCanReply(
       {
@@ -290,7 +290,7 @@ export class ChannelConnectorController {
       },
       staffId,
     );
-    // assignment.staffName = tên người được gán LÚC GỬI TIN (lấy từ DB), chính xác hơn req.user
+    // assignment.staffName = tên người gửi thực tế (lấy từ DB), chính xác hơn req.user
     const resolvedStaffName = assignment.staffName || 'Tư vấn viên';
     return this.channelManager.sendMessage({
       channel: body.channel || 'ZALO',

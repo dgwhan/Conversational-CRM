@@ -385,8 +385,8 @@ export class ChannelManagerService {
   }
 
   /**
-   * Kiểm tra quyền của nhân viên (STAFF) khi gửi phản hồi:
-   * Chỉ cho phép phản hồi các hội thoại được phân công cho mình (trả về lỗi 403 nếu không thuộc quyền).
+   * Kiểm tra quyền của thành viên trong workspace khi gửi phản hồi:
+   * Cho phép bất kỳ ai thuộc workspace (OWNER hoặc thành viên ACTIVE của workspace) phản hồi hội thoại.
    *
    * Người nhận được SUY RA TỪ HỘI THOẠI (senderExternalId / rawPayload / channelIdentities),
    * không tin hoàn toàn vào recipientId do FE gửi lên.
@@ -402,7 +402,7 @@ export class ChannelManagerService {
   ): Promise<{ channelAccountId: string; recipientId: string; staffName?: string }> {
     if (!staffId) throw new ForbiddenException('Không thể xác định người gửi tin nhắn.');
     if (!input.conversationId || !UUID_REGEX.test(input.conversationId)) {
-      throw new ForbiddenException('Phải có hội thoại hợp lệ và được phân công trước khi trả lời.');
+      throw new ForbiddenException('Phải có hội thoại hợp lệ trước khi trả lời.');
     }
 
     const conv = await this.prisma.conversation.findFirst({
@@ -411,13 +411,34 @@ export class ChannelManagerService {
         ...(input.workspaceId ? { workspaceId: input.workspaceId } : {}),
       },
       include: {
-        assignedMember: {
-          include: {
-            user: {
+        workspace: {
+          select: {
+            id: true,
+            ownerId: true,
+            owner: {
               select: {
                 id: true,
                 fullName: true,
                 email: true,
+              },
+            },
+            members: {
+              where: {
+                userId: staffId,
+                isActive: true,
+                status: 'ACTIVE',
+              },
+              take: 1,
+              select: {
+                id: true,
+                userId: true,
+                user: {
+                  select: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                  },
+                },
               },
             },
           },
@@ -434,8 +455,11 @@ export class ChannelManagerService {
       },
     });
     if (!conv) throw new NotFoundException('Không tìm thấy hội thoại trong workspace.');
-    if (!conv.assignedMember || conv.assignedMember.userId !== staffId) {
-      throw new ForbiddenException('Bạn chỉ có thể trả lời hội thoại đã được phân công cho mình.');
+
+    const isWorkspaceOwner = conv.workspace?.ownerId === staffId;
+    const activeMembership = conv.workspace?.members?.[0];
+    if (!isWorkspaceOwner && !activeMembership) {
+      throw new ForbiddenException('Bạn không thuộc workspace của hội thoại này.');
     }
     if (!conv.channelAccountId) {
       throw new ForbiddenException('Hội thoại chưa gắn với tài khoản kênh để gửi phản hồi.');
@@ -551,7 +575,8 @@ export class ChannelManagerService {
       );
     }
 
-    const resolvedStaffName = conv.assignedMember?.user?.fullName || conv.assignedMember?.user?.email;
+    const senderUser = isWorkspaceOwner ? conv.workspace?.owner : activeMembership?.user;
+    const resolvedStaffName = senderUser?.fullName || senderUser?.email;
     return { channelAccountId: conv.channelAccountId, recipientId: resolvedRecipientId, staffName: resolvedStaffName };
   }
 

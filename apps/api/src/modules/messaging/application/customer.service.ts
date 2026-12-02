@@ -482,8 +482,12 @@ export class CustomerService {
         const scopedWsId = headerWsId && UUID_REGEX.test(headerWsId) ? headerWsId : undefined;
         let existing = await this.findExistingCustomer(id, body.conversationId, body, scopedWsId);
 
-        // Upsert fallback: Provision new Customer if not found in database
         if (!existing) {
+            // UUID hợp lệ nhưng không tìm thấy trong DB/workspace: KHÔNG được tự tạo bản ghi "Khách hàng" trùng lặp.
+            if (UUID_REGEX.test(id)) {
+                throw new NotFoundException('Khách hàng không tồn tại trong workspace.');
+            }
+            // Chỉ upsert fallback cho các synthetic ID cũ (vd: cand-..., cust-...) chưa có bản ghi DB
             return this.provisionNewCustomer(id, body, headerWsId);
         }
 
@@ -949,8 +953,14 @@ export class CustomerService {
                     include: { conversations: { include: { channelAccount: true, assignedMember: true }, take: 3, orderBy: { lastMessageAt: 'desc' } } },
                 });
                 if (!inScope(existing)) existing = null;
-            } catch {
-                existing = null;
+            } catch (err) {
+                this.logger.warn(`findExistingCustomer(${id}) failed with include, retrying without include: ${(err as Error)?.message}`);
+                try {
+                    existing = await this.prisma.customer.findUnique({ where: { id } });
+                    if (!inScope(existing)) existing = null;
+                } catch {
+                    existing = null;
+                }
             }
         }
 
@@ -964,8 +974,14 @@ export class CustomerService {
                         include: { conversations: { include: { channelAccount: true, assignedMember: true }, take: 3, orderBy: { lastMessageAt: 'desc' } } },
                     });
                     if (!inScope(existing)) existing = null;
-                } catch {
-                    existing = null;
+                } catch (err) {
+                    this.logger.warn(`findExistingCustomer(${strippedUuid}) failed with include, retrying without include: ${(err as Error)?.message}`);
+                    try {
+                        existing = await this.prisma.customer.findUnique({ where: { id: strippedUuid } });
+                        if (!inScope(existing)) existing = null;
+                    } catch {
+                        existing = null;
+                    }
                 }
             }
         }
