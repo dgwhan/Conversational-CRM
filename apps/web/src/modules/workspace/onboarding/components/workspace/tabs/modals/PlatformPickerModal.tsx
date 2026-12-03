@@ -1,13 +1,13 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Modal } from '../../../../../../../components/ui/index.js';
-import type { ChannelKey } from '../../../../types.js';
+import type { ChannelKey, ZaloConnectionMode } from '../../../../types.js';
 import { CHANNEL_PLATFORMS_CONFIG } from '../../workspace.config.js';
 
 export interface PlatformPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectPlatform: (platformKey: ChannelKey) => void;
+  onSelectPlatform: (platformKey: ChannelKey, zaloMode?: ZaloConnectionMode) => void;
 }
 
 export const PlatformPickerModal: React.FC<PlatformPickerModalProps> = ({
@@ -15,6 +15,29 @@ export const PlatformPickerModal: React.FC<PlatformPickerModalProps> = ({
   onClose,
   onSelectPlatform,
 }) => {
+  const platforms = [
+    ...CHANNEL_PLATFORMS_CONFIG.flatMap((platform) => [
+      {
+        ...platform,
+        channelKey: platform.key,
+        zaloMode: platform.key === 'ZALO' ? 'OA' as const : undefined,
+      },
+      ...(platform.key === 'ZALO'
+        ? [{
+            key: 'ZALO_PERSONAL',
+            channelKey: 'ZALO' as const,
+            zaloMode: 'PERSONAL' as const,
+            name: 'Zalo Cá nhân',
+            badge: 'Quét mã QR',
+            badgeClass: 'badge-secondary',
+            description: 'Kết nối tài khoản Zalo cá nhân bằng mã QR.',
+            actionLabel: 'Kết nối Zalo Cá nhân',
+            modalDescription: 'Đăng nhập Zalo cá nhân bằng mã QR',
+          }]
+        : []),
+    ]),
+  ];
+
   return (
     <Modal
       isOpen={isOpen}
@@ -30,13 +53,13 @@ export const PlatformPickerModal: React.FC<PlatformPickerModalProps> = ({
       }}
     >
       <div className="flex flex-col gap-3">
-        {CHANNEL_PLATFORMS_CONFIG.map((platform) => (
+        {platforms.map((platform) => (
           <button
             key={platform.key}
             type="button"
             onClick={() => {
               onClose();
-              onSelectPlatform(platform.key);
+              onSelectPlatform(platform.channelKey, platform.zaloMode);
             }}
             className="w-full p-4 border border-slate-200/80 hover:border-blue-500 hover:bg-blue-50/25 text-left rounded-xl bg-white cursor-pointer transition-all flex items-center justify-between gap-4 shadow-2xs"
           >

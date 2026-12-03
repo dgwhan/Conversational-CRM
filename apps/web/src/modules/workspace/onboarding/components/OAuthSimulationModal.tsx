@@ -21,7 +21,7 @@ import {
   ShieldAlert,
   Smartphone,
 } from 'lucide-react';
-import type { ChannelKey, DiscoveredPageDto } from '../types.js';
+import type { ChannelKey, DiscoveredPageDto, ZaloConnectionMode } from '../types.js';
 import { apiClient } from '../../../../lib/api-client/index.js';
 import { useTranslation } from '../../../../i18n/index.js';
 import { notify } from '../../../../components/feedback/toastEmitter.js';
@@ -34,6 +34,7 @@ export interface OAuthSimulationModalProps {
   onSuccess: (channel: ChannelKey, pages?: DiscoveredPageDto[]) => void;
   /** Khi gia hạn một kênh Zalo cá nhân có sẵn: phải quét QR bằng đúng tài khoản này */
   renewTarget?: { externalAccountId: string; displayName: string } | null;
+  zaloMode?: ZaloConnectionMode;
 }
 
 type TestStatus = 'IDLE' | 'TESTING' | 'SUCCESS' | 'FAILED';
@@ -45,9 +46,14 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
   onClose,
   onSuccess,
   renewTarget,
+  zaloMode,
 }) => {
   const { t } = useTranslation();
-  const [connectTab, setConnectTab] = useState<'TUTORIAL' | 'TOKEN' | 'OAUTH'>(renewTarget ? 'OAUTH' : 'TOKEN');
+  const isPersonalZalo = channel === 'ZALO' && zaloMode === 'PERSONAL';
+  const isExplicitZaloMode = channel === 'ZALO' && zaloMode !== undefined;
+  const [connectTab, setConnectTab] = useState<'TUTORIAL' | 'TOKEN' | 'OAUTH'>(
+    renewTarget || isPersonalZalo ? 'OAUTH' : 'TOKEN',
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [realAuthUrl, setRealAuthUrl] = useState<string | null>(null);
 
@@ -117,7 +123,7 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
 
   // Lấy URL ủy quyền OAuth thực tế từ Backend
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isPersonalZalo) {
       apiClient
         .getAuthorizeUrl(channel, undefined, workspaceId)
         .then((res) => {
@@ -129,7 +135,7 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
           // Chưa cấu hình OAuth App ID
         });
     }
-  }, [channel, isOpen, workspaceId]);
+  }, [channel, isOpen, isPersonalZalo, workspaceId]);
 
   // Lắng nghe phản hồi từ cửa sổ Popup OAuth (khi Meta / Zalo redirect về web app)
   useEffect(() => {
@@ -298,7 +304,7 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
       fields: 'messages, messaging_postbacks',
     },
     ZALO: {
-      title: 'Kết nối Zalo Official Account (OA)',
+      title: isPersonalZalo ? 'Kết nối Zalo Cá nhân' : 'Kết nối Zalo Official Account (OA)',
       bg: '#0068FF',
       permissions: [
         'Truy cập thông tin Official Account (Tên, Ảnh đại diện - scope oa.info)',
@@ -505,7 +511,7 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
       <div
         className="crm-oauth-modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '600px', width: '92%' }}
+        style={{ maxWidth: '600px', width: 'min(600px, calc(100vw - 32px))', maxHeight: 'calc(100dvh - 32px)' }}
       >
         {/* Header Modal */}
         <div className="crm-oauth-header" style={{ background: channelConfig.bg }}>
@@ -519,15 +525,7 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
         </div>
 
         {/* 3 Tab Điều hướng chức năng */}
-        <div
-          style={{
-            display: 'flex',
-            borderBottom: '1px solid #e2e8f0',
-            background: '#f8fafc',
-            padding: '4px 16px 0 16px',
-            gap: '8px',
-          }}
-        >
+        {!(channel === 'ZALO' && isPersonalZalo) && <div className="crm-oauth-tabs">
           <button
             type="button"
             onClick={() => setConnectTab('TUTORIAL')}
@@ -577,6 +575,7 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
           </button>
 
           <button
+            hidden={channel === 'ZALO' && isExplicitZaloMode}
             type="button"
             onClick={() => setConnectTab('OAUTH')}
             style={{
@@ -599,10 +598,10 @@ export const OAuthSimulationModal: React.FC<OAuthSimulationModalProps> = ({
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981' }} />
             )}
           </button>
-        </div>
+        </div>}
 
         {/* Body Modal */}
-        <div className="crm-oauth-body" style={{ maxHeight: '70vh', overflowY: 'auto', padding: '16px 20px' }}>
+        <div className="crm-oauth-body">
           {renewTarget && (
             <div style={{ marginBottom: 12, padding: '8px 12px', borderRadius: 8, background: '#eff6ff', color: '#1d4ed8', fontSize: 13 }}>
               Gia hạn phiên cho <strong>{renewTarget.displayName}</strong> — hãy quét mã QR bằng đúng tài khoản Zalo này.

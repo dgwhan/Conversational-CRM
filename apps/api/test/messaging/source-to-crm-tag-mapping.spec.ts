@@ -10,7 +10,7 @@ import {
 } from '../../src/modules/messaging/domain/tag-mapping/index.js';
 import { MessageRepository } from '../../src/modules/messaging/infrastructure/message.repository.js';
 import { InboundMessageSideEffects } from '../../src/modules/messaging/application/inbound-message-side-effects.service.js';
-import { ChannelManagerService } from '../../src/modules/channel-connection/application/channel-manager.service.js';
+import { ChannelManagerService } from '../../src/modules/channel-connection/application/channels/channel-manager.service.js';
 import type { InboundEvent } from '../../src/modules/messaging/domain/inbound-event.js';
 
 describe('Sub-task 2: Implement Source-to-CRM Tag Mapping', () => {

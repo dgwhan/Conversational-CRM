@@ -33,7 +33,11 @@ export const WorkspaceChannelsTab: React.FC<WorkspaceChannelsTabProps> = ({
   const [platformFilter, setPlatformFilter] = useState<string>('ALL');
 
   const filteredChannels = channels.filter((ch) => {
-    if (platformFilter !== 'ALL' && ch.channel !== platformFilter) {
+    if (platformFilter === 'ZALO_PERSONAL') {
+      if (ch.channel !== 'ZALO' || !ch.metadata?.isPersonal) return false;
+    } else if (platformFilter === 'ZALO') {
+      if (ch.channel !== 'ZALO' || ch.metadata?.isPersonal) return false;
+    } else if (platformFilter !== 'ALL' && ch.channel !== platformFilter) {
       return false;
     }
     const q = channelSearch.trim().toLowerCase();
@@ -49,6 +53,7 @@ export const WorkspaceChannelsTab: React.FC<WorkspaceChannelsTabProps> = ({
     { value: 'ALL', label: 'Tất cả nền tảng' },
     { value: 'FACEBOOK', label: 'Facebook Messenger' },
     { value: 'ZALO', label: 'Zalo OA' },
+    { value: 'ZALO_PERSONAL', label: 'Zalo Cá nhân' },
     { value: 'TIKTOK', label: 'TikTok' },
   ];
 
@@ -90,7 +95,7 @@ export const WorkspaceChannelsTab: React.FC<WorkspaceChannelsTabProps> = ({
               variant="outline"
               size="sm"
               icon={<Plus size={13} />}
-              onClick={() => onOpenConnectModal('ZALO')}
+              onClick={() => onOpenConnectModal('ZALO', undefined, 'PERSONAL')}
               title="Kết nối hoặc duy trì phiên Zalo cá nhân"
             >
               Kết nối Zalo
@@ -120,21 +125,27 @@ export const WorkspaceChannelsTab: React.FC<WorkspaceChannelsTabProps> = ({
       {/* 3. Nền tảng khả dụng (Sử dụng PageSection chuẩn hệ thống) */}
       <AvailablePlatformsSection
         canConnectChannels={canConnectChannels}
-        onOpenConnectModal={onOpenConnectModal}
+        onOpenConnectModal={(channelKey, zaloMode) =>
+          onOpenConnectModal(channelKey, undefined, zaloMode)
+        }
       />
 
       {/* 4. Modal Chọn nền tảng */}
       <PlatformPickerModal
         isOpen={isPlatformPickerOpen}
         onClose={() => setIsPlatformPickerOpen(false)}
-        onSelectPlatform={onOpenConnectModal}
+        onSelectPlatform={(channelKey, zaloMode) =>
+          onOpenConnectModal(channelKey, undefined, zaloMode)
+        }
       />
 
       {/* 5. Modal Chi tiết kết nối */}
       <ChannelDetailModal
         channel={selectedChannelDetail}
         onClose={() => setSelectedChannelDetail(null)}
-        onOpenConnectModal={onOpenConnectModal}
+        onOpenConnectModal={(channelKey, zaloMode) =>
+          onOpenConnectModal(channelKey, undefined, zaloMode)
+        }
         onSyncChannel={onSyncChannel}
         onDisconnectChannel={onDisconnectChannel}
         canDisconnect={isOwner}

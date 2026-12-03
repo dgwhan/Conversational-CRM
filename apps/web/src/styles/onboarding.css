@@ -890,6 +890,8 @@ input:checked+.crm-slider:before {
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  padding: 16px;
+  overflow-y: auto;
 }
 
 .crm-oauth-modal {
@@ -899,6 +901,9 @@ input:checked+.crm-slider:before {
   box-shadow: var(--shadow-xl);
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
   animation: modalPop 0.2s ease-out;
 }
 
@@ -920,12 +925,15 @@ input:checked+.crm-slider:before {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .oauth-header-content {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .oauth-shield-icon {
@@ -935,6 +943,7 @@ input:checked+.crm-slider:before {
 .oauth-header-title {
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.35;
 }
 
 .oauth-close-btn {
@@ -959,6 +968,27 @@ input:checked+.crm-slider:before {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.crm-oauth-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  padding: 4px 16px 0;
+  overscroll-behavior-x: contain;
+}
+
+.crm-oauth-tabs > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .oauth-user-badge {
@@ -1071,4 +1101,31 @@ input:checked+.crm-slider:before {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .crm-modal-backdrop {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .crm-oauth-modal {
+    width: 100% !important;
+    max-height: calc(100dvh - 24px);
+    border-radius: 14px;
+  }
+
+  .crm-oauth-header {
+    padding: 14px 16px;
+  }
+
+  .crm-oauth-body {
+    padding: 14px 16px !important;
+  }
+
+  .crm-oauth-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
 }

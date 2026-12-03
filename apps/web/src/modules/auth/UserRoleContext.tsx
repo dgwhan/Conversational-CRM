@@ -180,7 +180,7 @@ export const UserRoleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
-  const login = useCallback((newSession: LoginResponse, rememberMe = false) => {
+  const login = useCallback((newSession: LoginResponse, rememberMe = true) => {
     clearAccountCache();
 
     apiClient.setAccessToken(newSession.accessToken);
@@ -188,11 +188,7 @@ export const UserRoleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setIsInitializing(false);
 
     try {
-      if (rememberMe) {
-        localStorage.setItem(REMEMBER_ME_KEY, 'true');
-      } else {
-        localStorage.removeItem(REMEMBER_ME_KEY);
-      }
+      localStorage.setItem(REMEMBER_ME_KEY, String(rememberMe));
       if (AUTH_SESSION_KEY) {
         sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(newSession));
         localStorage.removeItem(AUTH_SESSION_KEY);

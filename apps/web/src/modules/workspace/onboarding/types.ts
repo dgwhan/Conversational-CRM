@@ -4,6 +4,7 @@ export interface BusinessSetupData {
 }
 
 export type ChannelKey = 'FACEBOOK' | 'ZALO' | 'TIKTOK' | 'INSTAGRAM';
+export type ZaloConnectionMode = 'OA' | 'PERSONAL';
 
 export interface FanpageItem {
   id: string;

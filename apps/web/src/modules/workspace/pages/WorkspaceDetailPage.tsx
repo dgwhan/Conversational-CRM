@@ -4,7 +4,7 @@ import { Tabs } from '../../../components/ui/index.js';
 import { notify } from '../../../components/feedback/toastEmitter.js';
 import type { WorkspaceItem } from '../WorkspaceConfigContext.js';
 import { getDomainLabel } from '../types/domain.types.js';
-import type { ChannelKey, DiscoveredPageDto } from '../onboarding/types.js';
+import type { ChannelKey, DiscoveredPageDto, ZaloConnectionMode } from '../onboarding/types.js';
 import { OAuthSimulationModal } from '../onboarding/components/OAuthSimulationModal.js';
 import {
   WorkspaceOverviewTab,
@@ -91,6 +91,7 @@ export const WorkspaceDetailPage: React.FC<WorkspaceDetailPageProps> = ({
   const [modalChannel, setModalChannel] = useState<ChannelKey | null>(null);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
   const [renewTarget, setRenewTarget] = useState<ConnectRenewTarget | null>(null);
+  const [zaloMode, setZaloMode] = useState<ZaloConnectionMode>('OA');
 
   // Modal chuyển quyền Chủ sở hữu & Rời workspace (dùng chung cho Header và Cột thao tác)
   const [transferModalState, setTransferModalState] = useState<{
@@ -251,9 +252,10 @@ export const WorkspaceDetailPage: React.FC<WorkspaceDetailPageProps> = ({
               onSyncChannel={handleSyncChannel}
               onToggleChannel={handleToggleChannel}
               onDisconnectChannel={handleDisconnectChannel}
-              onOpenConnectModal={(chKey, target) => {
+              onOpenConnectModal={(chKey, target, mode) => {
                 setModalChannel(chKey);
                 setRenewTarget(target ?? null);
+                setZaloMode(mode ?? 'OA');
                 setIsConnectModalOpen(true);
               }}
             />
@@ -311,9 +313,11 @@ export const WorkspaceDetailPage: React.FC<WorkspaceDetailPageProps> = ({
             setIsConnectModalOpen(false);
             setModalChannel(null);
             setRenewTarget(null);
+            setZaloMode('OA');
           }}
           onSuccess={onConnectSuccess}
           renewTarget={renewTarget}
+          zaloMode={zaloMode}
         />
       )}
 

@@ -1,4 +1,4 @@
-import type { ChannelKey } from "../../../../types.js";
+import type { ChannelKey, ZaloConnectionMode } from "../../../../types.js";
 import type { ConnectionStatus } from "../../workspace.config.js";
 
 export interface ConnectedChannelItem {
@@ -49,7 +49,11 @@ export interface WorkspaceChannelsTabProps {
   onToggleChannel: (channelId: string, currentActive: boolean) => Promise<void>;
   onDisconnectChannel: (channelId: string, displayName: string) => Promise<void>;
   /** renewTarget: gia hạn đúng kênh Zalo đang chọn (QR phải quét bằng chính tài khoản đó) */
-  onOpenConnectModal: (channelKey: ChannelKey, renewTarget?: ConnectRenewTarget) => void;
+  onOpenConnectModal: (
+    channelKey: ChannelKey,
+    renewTarget?: ConnectRenewTarget,
+    zaloMode?: ZaloConnectionMode,
+  ) => void;
 }
 
 export interface ConnectedChannelsListProps {
@@ -61,7 +65,11 @@ export interface ConnectedChannelsListProps {
   canDisconnect: boolean;
   syncingChannelId: string | null;
   togglingChannelId: string | null;
-  onOpenConnectModal: (channelKey: ChannelKey, renewTarget?: ConnectRenewTarget) => void;
+  onOpenConnectModal: (
+    channelKey: ChannelKey,
+    renewTarget?: ConnectRenewTarget,
+    zaloMode?: ZaloConnectionMode,
+  ) => void;
   onOpenPlatformPicker: () => void;
   onOpenChannelDetails: (channel: ConnectedChannelItem) => void;
   onSyncChannel: WorkspaceChannelsTabProps["onSyncChannel"];
@@ -71,5 +79,5 @@ export interface ConnectedChannelsListProps {
 
 export interface AvailablePlatformsSectionProps {
   canConnectChannels: boolean;
-  onOpenConnectModal: (channelKey: ChannelKey) => void;
+  onOpenConnectModal: (channelKey: ChannelKey, zaloMode?: ZaloConnectionMode) => void;
 }

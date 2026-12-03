@@ -11,7 +11,7 @@ import type { ConnectedChannelItem } from '../workspace-channels/types.js';
 export interface ChannelDetailModalProps {
   channel: ConnectedChannelItem | null;
   onClose: () => void;
-  onOpenConnectModal: (channelKey: ChannelKey) => void;
+  onOpenConnectModal: (channelKey: ChannelKey, zaloMode?: 'OA' | 'PERSONAL') => void;
   onSyncChannel: (channelId: string) => void;
   onDisconnectChannel: (channelId: string, displayName: string) => void;
   canDisconnect?: boolean;
@@ -36,7 +36,7 @@ export const ChannelDetailModal: React.FC<ChannelDetailModalProps> = ({
     channel.channel === 'FACEBOOK'
       ? 'Facebook Messenger'
       : channel.channel === 'ZALO'
-        ? 'Zalo Official Account'
+        ? channel.metadata?.isPersonal ? 'Zalo Cá nhân' : 'Zalo Official Account'
         : 'TikTok';
 
   const modalTitle = (
@@ -125,7 +125,10 @@ export const ChannelDetailModal: React.FC<ChannelDetailModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onOpenConnectModal(channel.channel);
+                onOpenConnectModal(
+                  channel.channel,
+                  channel.channel === 'ZALO' && channel.metadata?.isPersonal ? 'PERSONAL' : 'OA',
+                );
                 onClose();
               }}
               className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:border-blue-600 hover:text-blue-600 text-slate-700 rounded-md cursor-pointer transition-colors shadow-xs flex items-center gap-1.5"

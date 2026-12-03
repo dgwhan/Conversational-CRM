@@ -31,12 +31,9 @@ function readRememberedIdentifier(): string {
 
 function readRememberMe(): boolean {
   try {
-    return (
-      localStorage.getItem(REMEMBER_ME_KEY) === 'true' ||
-      Boolean(readRememberedIdentifier())
-    );
+    return localStorage.getItem(REMEMBER_ME_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -81,11 +78,10 @@ export function LoginForm({
       try {
         if (rememberMe) {
           localStorage.setItem(REMEMBERED_IDENTIFIER_KEY, normalizedIdentifier);
-          localStorage.setItem(REMEMBER_ME_KEY, 'true');
         } else {
           localStorage.removeItem(REMEMBERED_IDENTIFIER_KEY);
-          localStorage.removeItem(REMEMBER_ME_KEY);
         }
+        localStorage.setItem(REMEMBER_ME_KEY, String(rememberMe));
       } catch {
         // Remembrance is optional if browser storage is unavailable.
       }

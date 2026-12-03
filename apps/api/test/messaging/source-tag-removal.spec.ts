@@ -10,7 +10,7 @@ import {
     type TagMappingEngineConfig,
 } from '../../src/modules/messaging/domain/tag-mapping/index.js';
 import { CustomerController } from '../../src/modules/messaging/presentation/customer.controller.js';
-import { ChannelManagerService } from '../../src/modules/channel-connection/application/channel-manager.service.js';
+import { ChannelManagerService } from '../../src/modules/channel-connection/application/channels/channel-manager.service.js';
 
 const TEST_WS = '55555555-5555-4555-8555-555555555555';
 /** Request giả lập sau khi JwtAuthGuard + WorkspaceContextGuard đã xác minh danh tính */

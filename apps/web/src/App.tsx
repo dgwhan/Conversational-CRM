@@ -98,6 +98,7 @@ function AuthRoute() {
  */
 function ProtectedLayout() {
   const { isAuthenticated, isInitializing } = useUserRole();
+  const { myWorkspaces, isWorkspaceListLoading } = useWorkspaceConfig();
   const location = useLocation();
 
   if (isInitializing) {
@@ -106,6 +107,16 @@ function ProtectedLayout() {
 
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
+  }
+
+  const isWorkspaceRoute =
+    location.pathname.startsWith('/workspace') ||
+    location.pathname.startsWith('/onboarding');
+  if (!isWorkspaceRoute && isWorkspaceListLoading) {
+    return <AppSkeleton />;
+  }
+  if (!isWorkspaceRoute && myWorkspaces.length === 0) {
+    return <Navigate to={ROUTES.WORKSPACE_DEFAULT} replace />;
   }
 
   return <MainLayout />;

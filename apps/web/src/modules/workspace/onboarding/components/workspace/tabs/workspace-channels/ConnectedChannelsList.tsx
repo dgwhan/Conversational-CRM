@@ -101,7 +101,7 @@ export const ConnectedChannelsList: React.FC<ConnectedChannelsListProps> = ({
         description={
           hasActiveFilters
             ? "Không có kết quả nào khớp với bộ lọc hiện tại. Vui lòng thử từ khóa hoặc chọn nền tảng khác."
-            : 'Nhấn "Thêm kênh" để kết nối Facebook Pages, Zalo OA hoặc TikTok và bắt đầu tiếp nhận tin nhắn khách hàng.'
+            : 'Nhấn "Thêm kênh" để kết nối Facebook Pages, Zalo OA, Zalo Cá nhân hoặc TikTok và bắt đầu tiếp nhận tin nhắn khách hàng.'
         }
         action={
           canConnectChannels && !hasActiveFilters ? (
@@ -191,13 +191,16 @@ export const ConnectedChannelsList: React.FC<ConnectedChannelsListProps> = ({
                     {canManageChannels &&
                       channel.channel === "ZALO" &&
                       (channel.metadata?.isPersonal ||
-                        channel.metadata?.engine === "zca-js" ||
-                        channel.tokenExpiresAt) && (
+                        channel.metadata?.engine === "zca-js") && (
                         <ZaloTokenCountdown
                           tokenExpiresAt={channel.tokenExpiresAt}
                           disconnectedAt={channel.disconnectedAt}
                           isActive={channel.isActive}
-                          onRenew={() => onOpenConnectModal("ZALO", { externalAccountId: channel.externalAccountId, displayName: channel.displayName })}
+                          onRenew={() => onOpenConnectModal(
+                            "ZALO",
+                            { externalAccountId: channel.externalAccountId, displayName: channel.displayName },
+                            channel.metadata?.isPersonal ? "PERSONAL" : "OA",
+                          )}
                         />
                       )}
                   </div>
@@ -210,7 +213,11 @@ export const ConnectedChannelsList: React.FC<ConnectedChannelsListProps> = ({
                         variant="primary"
                         size="sm"
                         icon={<RotateCcw size={13} />}
-                        onClick={() => onOpenConnectModal("ZALO", { externalAccountId: channel.externalAccountId, displayName: channel.displayName })}
+                        onClick={() => onOpenConnectModal(
+                          "ZALO",
+                          { externalAccountId: channel.externalAccountId, displayName: channel.displayName },
+                          channel.metadata?.isPersonal ? "PERSONAL" : "OA",
+                        )}
                         title="Gia hạn ngay phiên Zalo (Làm mới phiên 72h bằng cách quét lại mã QR)"
                       >
                         Gia hạn
@@ -237,7 +244,11 @@ export const ConnectedChannelsList: React.FC<ConnectedChannelsListProps> = ({
                         variant="danger"
                         size="sm"
                         icon={<RotateCcw size={13} />}
-                        onClick={() => onOpenConnectModal(channel.channel)}
+                        onClick={() => onOpenConnectModal(
+                          channel.channel,
+                          undefined,
+                          channel.channel === "ZALO" && channel.metadata?.isPersonal ? "PERSONAL" : "OA",
+                        )}
                         title="Cấp lại quyền truy cập"
                       >
                         Kết nối lại

@@ -43,7 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { unreadCount } = useRealtime();
-  const { config, activeWorkspaceId } = useWorkspaceConfig();
+  const { config, activeWorkspaceId, myWorkspaces, isWorkspaceListLoading } = useWorkspaceConfig();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -126,6 +126,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Layers size={18} strokeWidth={1.85} />,
     },
   ];
+  const visibleNavItems =
+    isWorkspaceListLoading || myWorkspaces.length === 0
+      ? mainNavItems.filter((item) => item.id === 'onboarding')
+      : mainNavItems;
 
   const handleItemClick = (e: React.MouseEvent, item: NavItem) => {
     e.preventDefault();
@@ -198,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Main Navigation Menu */}
       <div className={`crm-sidebar-menu flex-1 overflow-y-auto ${isCollapsed ? '!px-1.5 !py-2.5' : '!px-2.5 !py-2.5'}`}>
         <nav className={`crm-nav-list flex flex-col ${isCollapsed ? '!gap-1' : '!gap-0.5'}`}>
-          {mainNavItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = effectiveTab === item.id;
             const targetHref = TAB_TO_ROUTE_MAP[item.id]?.(activeWorkspaceId) || '#';
 

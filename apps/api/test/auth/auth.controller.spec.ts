@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AuthController } from '../../src/modules/auth/presentation/controllers/auth.controller.js';
+import { loginRequestSchema } from '../../src/modules/auth/presentation/dto/login/login-request.dto.js';
 
 describe('AuthController Remember me cookie behavior', () => {
   const result = {
@@ -15,6 +16,15 @@ describe('AuthController Remember me cookie behavior', () => {
     refreshToken: 'refresh-token',
     refreshTokenMaxAgeSeconds: 604800,
   };
+
+  it('defaults rememberMe to true for login requests that omit it', () => {
+    expect(
+      loginRequestSchema.parse({
+        identifier: 'user@example.com',
+        password: 'password',
+      }).rememberMe,
+    ).toBe(true);
+  });
 
   function createController() {
     const setCookie = vi.fn();
