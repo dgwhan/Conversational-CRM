@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import type { StaffPresenceStatus, ChannelType, MessageAttachment } from '../inbox/types.js';
-import { playTingTingSound, playUrgentAlertSound, isSoundEnabled, setSoundEnabled } from './audioNotification.js';
+import {
+  playTingTingSound,
+  playUrgentAlertSound,
+  playScheduleReminderSound,
+  isSoundEnabled,
+  setSoundEnabled,
+} from './audioNotification.js';
 import { notify } from '../../components/feedback/toastEmitter.js';
 import { apiClient } from '../../lib/api-client/index.js';
 import { useUserRole } from '../auth/index.js';
@@ -63,8 +69,12 @@ export interface RealtimeContextValue {
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
 export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { staffId, staffName, isAuthenticated } = useUserRole();
+  const { staffId, ownerId, staffName, isAuthenticated } = useUserRole();
   const currentStaffId = staffId || 'staff-me';
+  const currentUserIdRef = useRef<string | undefined>(staffId || ownerId || undefined);
+  useEffect(() => {
+    currentUserIdRef.current = staffId || ownerId || undefined;
+  }, [staffId, ownerId]);
   // Tăng mỗi khi đổi workspace để mở lại kết nối realtime (ticket gắn với đúng một workspace)
   const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
   useEffect(() => apiClient.onWorkspaceChanged(() => setWorkspaceEpoch((n) => n + 1)), []);
@@ -262,7 +272,29 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         pipelineListenersRef.current.forEach((l) => l(data));
       } else if (type === 'notification:new') {
         const notif = data?.notification || data;
-        if (notif?.severity === 'URGENT' || notif?.severity === 'CRITICAL') {
+        const currentUserId = currentUserIdRef.current;
+        // Bỏ qua thông báo riêng tư dành cho người dùng khác
+        if (notif?.userId && currentUserId && notif.userId !== currentUserId) {
+          return;
+        }
+        if (notif?.type === 'TASK_REMINDER' && notif?.metadata?.isDueReminder) {
+          const isUrgent = notif?.severity === 'URGENT' || notif?.severity === 'CRITICAL';
+          playScheduleReminderSound({ urgent: isUrgent });
+          const message = notif.content ? `${notif.title} — ${notif.content}` : notif.title;
+          if (isUrgent) {
+            notify.warning(message, 'Nhắc việc Lịch biểu (Khẩn cấp)');
+          } else {
+            notify.info(message, 'Nhắc việc Lịch biểu');
+          }
+          if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+            try {
+              new Notification(notif.title || 'Nhắc việc CUSC CRM', {
+                body: notif.content || '',
+                icon: '/favicon.svg',
+              });
+            } catch {}
+          }
+        } else if (notif?.severity === 'URGENT' || notif?.severity === 'CRITICAL') {
           playUrgentAlertSound();
           notify.error(`[${notif.severity}] ${notif.title}: ${notif.content}`, 'Cảnh báo hệ thống');
         } else if (notif?.severity === 'WARNING') {

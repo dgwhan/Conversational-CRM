@@ -26,6 +26,7 @@ export function useNotificationCenter(onNavigateTab?: (tab: ActiveNavTab) => voi
   const [isLoading, setIsLoading] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const activeWsId = activeWorkspaceId || apiClient.getActiveWorkspaceId() || '';
   // Keep the legacy non-UUID only for fetching user-scoped invitations before a workspace is active.
   const effectiveWsId = activeWsId || 'ws-default-001';
@@ -40,6 +41,7 @@ export function useNotificationCenter(onNavigateTab?: (tab: ActiveNavTab) => voi
         userId: currentUserId,
       });
       if (res && Array.isArray(res.items)) {
+        seenNotificationIdsRef.current = new Set(res.items.map((n) => n.id));
         setNotifications(res.items);
         setUnreadCount(res.unreadCount || res.items.filter((n) => !n.isRead).length);
       }
@@ -61,8 +63,12 @@ export function useNotificationCenter(onNavigateTab?: (tab: ActiveNavTab) => voi
       if (newItem.userId && currentUserId && newItem.userId !== currentUserId) {
         return;
       }
+      const isNew = !seenNotificationIdsRef.current.has(newItem.id);
+      seenNotificationIdsRef.current.add(newItem.id);
       setNotifications((prev) => [newItem, ...prev.filter((n) => n.id !== newItem.id)]);
-      setUnreadCount((c) => c + 1);
+      if (isNew && !newItem.isRead) {
+        setUnreadCount((c) => c + 1);
+      }
     });
     return unsub;
   }, [onNotification, currentUserId]);
@@ -166,6 +172,9 @@ export function useNotificationCenter(onNavigateTab?: (tab: ActiveNavTab) => voi
       } else if (item.actionUrl.includes('inbox')) {
         navigate(ROUTES.INBOX);
         onNavigateTab?.('inbox');
+      } else if (item.actionUrl.includes('calendar')) {
+        navigate(ROUTES.CALENDAR);
+        onNavigateTab?.('calendar');
       } else if (item.actionUrl.startsWith('/')) {
         navigate(item.actionUrl);
       }

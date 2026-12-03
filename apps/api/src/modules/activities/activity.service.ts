@@ -227,6 +227,7 @@ export class ActivityService {
                     severity: activity.priority === 'URGENT' ? ('URGENT' as any) : ('INFO' as any),
                     title: `Nhiệm vụ / Lịch hẹn mới: ${activity.title}`,
                     content: `${activity.assignedTo ? `[${activity.assignedTo}] ` : ''}${activity.description || activity.title} - Thời gian: ${activity.scheduledAt ? new Date(activity.scheduledAt).toLocaleString('vi-VN') : (activity.dueAt ? new Date(activity.dueAt).toLocaleString('vi-VN') : 'Sắp tới')}`,
+                    actionUrl: '/calendar',
                     metadata: {
                         activityId: activity.id,
                         customerId: activity.customerId,
@@ -486,6 +487,14 @@ export class ActivityService {
         }
         if (dto.isReminderSent !== undefined) {
             updateData.isReminderSent = dto.isReminderSent;
+        } else if (
+            dto.scheduledAt !== undefined ||
+            dto.dueAt !== undefined ||
+            dto.reminderAt !== undefined ||
+            (dto.status === ActivityStatusEnum.PENDING && existing.status !== ActivityStatusEnum.PENDING)
+        ) {
+            // Khi đổi lịch hoặc mở lại công việc, đặt lại cờ để bộ lập lịch nhắc lại đúng giờ mới
+            updateData.isReminderSent = false;
         }
 
         if (dto.status !== undefined) {
